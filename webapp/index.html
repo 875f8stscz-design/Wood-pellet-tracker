@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1c1c1e">
+<title>PelletTracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>PelletTracker</h1>
+  <span id="syncStatus" class="sync">not synced</span>
+</header>
+
+<main>
+  <section id="tab-log" class="tab active">
+    <div id="bunkerCard" class="card"></div>
+    <div id="entryList"></div>
+    <button id="addBtn" class="fab" aria-label="Add entry">+</button>
+  </section>
+
+  <section id="tab-stats" class="tab">
+    <div class="segmented" id="rangePicker"></div>
+    <div id="statCards" class="statgrid"></div>
+    <canvas id="chart" height="220"></canvas>
+    <p class="hint" id="chartHint"></p>
+    <h2 class="sectiontitle">Recent refills</h2>
+    <div id="recentList"></div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <form id="settingsForm" class="card">
+      <h2 class="sectiontitle">Backend (Google Sheet)</h2>
+      <label>Backend URL
+        <input type="url" id="backendUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </label>
+      <button type="button" id="testSyncBtn">Test connection &amp; load</button>
+      <p class="hint">Paste the Web app URL from your Google Apps Script deployment here. Anyone with this URL can read/write your sheet — keep it private.</p>
+
+      <h2 class="sectiontitle">Pellets</h2>
+      <label>Brand / type <input type="text" id="brand" autocomplete="off"></label>
+      <label>Bag weight (kg) <input type="number" id="bagWeightKg" step="0.5" min="1" max="50"></label>
+      <label>Price per bag <input type="number" id="pricePerBag" step="0.01" min="0"></label>
+
+      <h2 class="sectiontitle">Bunker</h2>
+      <label>Capacity (bags) <input type="number" id="bunkerCapacityBags" min="1" max="99"></label>
+      <label>Warn at or below (bags) <input type="number" id="minBagsWarning" min="0" max="99"></label>
+      <label>Coils total <input type="number" id="baseCoils" min="1" max="64"></label>
+      <label>Initial stock (bags, optional) <input type="number" id="initialStockBags" step="0.5" min="0"></label>
+
+      <button type="submit" class="primary">Save settings</button>
+      <p class="hint">Both phones use the same Backend URL, so you and Asta always see the same data.</p>
+    </form>
+  </section>
+</main>
+
+<nav id="tabbar">
+  <button data-tab="log" class="active">📋 Log</button>
+  <button data-tab="stats">📊 Stats</button>
+  <button data-tab="settings">⚙️ Settings</button>
+</nav>
+
+<div id="modal" class="modal hidden">
+  <form id="entryForm" class="card modalcard">
+    <h2 id="modalTitle">New entry</h2>
+    <label>Type
+      <select id="fKind">
+        <option value="refill">Refill</option>
+        <option value="spiral">Coils changed</option>
+        <option value="note">Note / temperature</option>
+      </select>
+    </label>
+    <label>Date &amp; time <input type="datetime-local" id="fDate"></label>
+
+    <fieldset id="refillFields">
+      <label>Bags added <input type="number" id="fBagsAdded" min="1" max="99" value="1"></label>
+      <label class="check"><input type="checkbox" id="fFilledToMax" checked> Bunker filled to max</label>
+      <label class="check"><input type="checkbox" id="fKnowsBefore"> I know how many bags were left</label>
+      <label id="bagsBeforeWrap" class="hidden">Bags in bunker before refill <input type="number" id="fBagsBefore" min="0" max="99" value="0"></label>
+    </fieldset>
+
+    <fieldset id="spiralFields" class="hidden">
+      <label>Action
+        <select id="fCoilAction">
+          <option value="removed">Removed</option>
+          <option value="inserted">Inserted</option>
+        </select>
+      </label>
+      <label>Number of coils <input type="number" id="fCoilCount" min="1" max="64" value="2"></label>
+    </fieldset>
+
+    <label class="check"><input type="checkbox" id="fHasTemp"> Outdoor temperature</label>
+    <label id="tempWrap" class="hidden">Temperature (°C) <input type="number" id="fTemp" min="-30" max="45" step="1" value="10"></label>
+    <label>Note <textarea id="fNote" rows="2"></textarea></label>
+
+    <div class="modalbuttons">
+      <button type="button" id="deleteBtn" class="danger hidden">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelBtn">Cancel</button>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

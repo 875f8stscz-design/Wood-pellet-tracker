@@ -1,38 +1,62 @@
-# PelletTracker
+# Wood-pellet-tracker
 
-A small iOS app (SwiftUI) for tracking pellet-stove consumption, shared between two iPhones via iCloud (CloudKit). UI language: English.
+Track pellet-stove consumption together (you + Asta). Two editions in this repo:
 
-## What it does
+- **`webapp/`** — a web app (PWA) that runs in Safari on any iPhone, no Mac needed. Shared data via a Google Sheet. **Use this one if you don't have a Mac.**
+- **`PelletTracker/`** — a native iOS app (SwiftUI + CloudKit/iCloud sync). Only usable if you build it on a Mac with Xcode.
 
-- **Log tab**
-  - Bunker status card: estimated bags left after the last refill, capacity bar, warning when the bunker was nearly empty at the last refill (the flame must never reach the bunker), and the number of coils currently in place.
-  - Log entries, grouped by day:
-    - **Refill** — date (default: now, editable so you can register retroactively), number of bags added, whether the bunker was filled **to max** or **partially**, and optionally how many bags were left before the refill.
-    - **Coils changed** — number of coils removed / inserted (e.g. 2 of 16 removed in spring/autumn for better airflow at low demand).
-    - **Note / temperature** — outdoor temperature and/or a free note.
-  - Tap an entry to edit it, swipe to delete. Pull to refresh.
-- **Stats tab** — pellets burned (kg and bags), cost, average kg/day, and a bar chart over 7 / 30 / 90 days, 1 year or all time, plus a list of recent refills.
-- **Settings tab** — pellet brand/type, bag weight (16 kg), bunker capacity (13 bags), warning threshold, coils total (16), optional initial stock, price per bag, and iCloud sync status.
+Both editions have the same features: refill logging (date auto-filled but editable, number of bags, filled-to-max vs partial, optional bags-left-before), coil changes (count removed/inserted, e.g. 2 of 16 in spring/autumn), outdoor temperature/notes, bunker status with near-empty warning (the flame must never reach the bunker), statistics (kg, cost, per day/week/month, chart), and settings (brand, 16 kg bags, 13-bag bunker, warning threshold, price per bag). English UI.
 
-## How consumption is calculated
+Consumption is derived from refills: if the bunker was full (capacity) after the previous refill and only `A` bags fit at the next refill, then `A` bags were burned in between. If a refill is partial and you also enter how many bags were left before refilling, consumption is `previous stock − bags left`.
 
-When the bunker was full (capacity) after the previous refill and only `A` bags fit at the next refill, then `A` bags were burned in between. If a refill is only partial and you also enter how many bags were left before refilling, consumption is calculated exactly as `previous stock − bags left`. The chain resets whenever a refill is marked "filled to max".
+---
 
-## Setup (on a Mac with Xcode)
+## Option A — Web app (no Mac needed) ✅ recommended
 
-1. Open `PelletTracker.xcodeproj` in Xcode 15+.
-2. Select the **PelletTracker** target → **Signing & Capabilities**:
-   - Set **Team** to your Apple ID (automatic signing).
-   - Add the **iCloud** capability and check **CloudKit** with container `iCloud.com.pellettracker.PelletTracker` (Xcode creates it automatically in development).
-3. Build & run on both iPhones (iOS 16+). On each phone, sign in to the same or any iCloud account in **Settings → Apple ID**.
-4. In the app, open **Settings** and fill in brand, bag weight (16 kg), capacity (13 bags), etc. Data is stored in the app's shared iCloud container, so both phones see the same entries automatically.
-5. Optional: open the CloudKit Dashboard (developer.apple.com) to inspect the container's Public database schema; it is created automatically on first save.
+### 1. Create the Google Sheet (backend)
+1. In a browser (laptop or iPhone), logged in as your Google account, go to **https://sheets.new** and name the sheet **PelletTracker**.
+2. Menu **Extensions → Apps Script** → delete the default code → paste the contents of **`google-apps-script/Code.gs`** from this repo → **Save** (floppy icon, name it e.g. "PelletTracker").
+3. Click **Deploy → New deployment** → gear icon → choose **Web app** →
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+   → **Deploy**.
+4. A popup asks to authorize: click **Authorize access** → choose your Google account → **Advanced** → **Go to PelletTracker (unsafe)** (it's your own script — safe) → **Allow**.
+5. Copy the **Web app URL** (`https://script.google.com/macros/s/…/exec`). Keep it private: anyone with this URL can read/write the sheet.
+
+### 2. Host the web app via GitHub Pages
+1. Make this repo **public**: repo → Settings → Danger Zone → Change visibility → Public (only code is here, no data).
+2. Merge the pull request into `main` first.
+3. Repo → **Settings → Pages** → Build and deployment → Source: **Deploy from a branch** → branch `main`, folder `/ (root)` → Save.
+4. After a minute, the app is live at:
+   **https://875f8stscz-design.github.io/Wood-pellet-tracker/webapp/**
+
+### 3. Use it on the iPhone
+1. Open the URL above in **Safari** on your iPhone.
+2. Tap the **Share** button → **Add to Home Screen** → Add. The app now has its own icon and opens fullscreen.
+3. In the app, open **Settings** → paste the **Backend URL** (from step 1) → **Test connection & load**.
+4. Fill in the settings: brand/type, bag weight **16 kg**, capacity **13 bags**, warn at **1 bag**, coils **16**, price per bag → **Save settings**.
+5. **Log** tab → **+** → Refill: number of bags, filled-to-max or partial (optionally bags left before), date/time (defaults to now, editable for retroactive logging) → Save.
+
+### 4. Asta's iPhone
+Same URL in Safari on her iPhone → Add to Home Screen → Settings → same **Backend URL** → done. You both see the same entries instantly.
+
+---
+
+## Option B — Native iOS app (needs a Mac with Xcode)
+
+1. Open `PelletTracker.xcodeproj` in Xcode 15+ on a Mac.
+2. Target → **Signing & Capabilities**: choose your Apple ID as Team; add the **iCloud** capability with CloudKit, container `iCloud.com.pellettracker.PelletTracker`.
+3. Run on both iPhones (iOS 16+), both signed in to iCloud. Entries sync through CloudKit — no Google needed.
+4. Fill in Settings in the app (brand, 16 kg, 13 bags, …).
+
+The Xcode project is generated by `tools/generate_xcodeproj.py`; re-run it after adding/removing Swift files:
+```
+python3 tools/generate_xcodeproj.py
+```
+
+---
 
 ## Notes
-
-- Entries live in the container's **public** database, so any iCloud account running this app sees them. The app is meant for personal use by the two of you.
-- The project file was generated by `tools/generate_xcodeproj.py`; if you add/remove Swift files, re-run it:
-  ```
-  python3 tools/generate_xcodeproj.py
-  ```
-- Retroactive entries: when adding an entry, just change the date & time before saving.
+- Web-app data lives in your own Google Sheet (tabs `entries` and `settings`, created automatically on first sync). You can view/edit it directly in the sheet.
+- The web-app URL + backend URL act as secrets; don't post them publicly.
+- Works offline for viewing once loaded (app shell is cached); syncing needs internet.
