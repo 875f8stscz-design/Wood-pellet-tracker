@@ -1,0 +1,11 @@
+{
+  "name": "ProteinTracker",
+  "short_name": "Protein",
+  "description": "Dagelijks eiwit bijhouden met spraak of typen",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f2f7f3",
+  "theme_color": "#14532d",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

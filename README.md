@@ -61,3 +61,6 @@ python3 tools/generate_xcodeproj.py
 - The bunker card shows an **estimated current level** that declines over time: stock after the last refill minus (average burn rate × days since refill). The average burn rate is learned from your refill intervals (e.g. 7 bags per 7 days = 1 bag/day); you can override it in Settings ("Avg burn rate"). Needs at least 2 refills to learn it automatically.
 - The web-app URL + backend URL act as secrets; don't post them publicly.
 - Works offline for viewing once loaded (app shell is cached); syncing needs internet.
+
+## ProteinTracker
+Zie `protein-tracker/` — web-app om eiwitinname per dag bij te houden (zelfde Pages-hosting: /protein-tracker/webapp/).
