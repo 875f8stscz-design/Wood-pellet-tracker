@@ -115,7 +115,7 @@ const toInputValue = (d) => {
   const pad = (n) => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 };
-const eur = (n) => n.toLocaleString(undefined, { style: 'currency', currency: 'EUR' });
+const money = (n) => n.toLocaleString('da-DK', { style: 'currency', currency: 'DKK', maximumFractionDigits: 0, minimumFractionDigits: 0 });
 
 function entrySummary(e, settings) {
   const parts = [];
@@ -207,7 +207,7 @@ function renderStats() {
   const level = snap.estimatedNow != null ? snap.estimatedNow : snap.stockAfterLastRefill;
   $('#statCards').innerHTML =
     statCard('Pellets burned', totalKg.toFixed(0) + ' kg', totalBags.toFixed(1) + ' bags') +
-    statCard('Cost', price > 0 ? eur(totalBags * price) : '—', refills + ' refills') +
+    statCard('Cost', price > 0 ? money(totalBags * price) : '—', refills + ' refills') +
     statCard('Average', (totalKg / spanDays).toFixed(1) + ' kg/day', 'over ' + spanDays + ' days') +
     statCard('Bunker now', level != null ? level.toFixed(1) + ' bags' + (snap.estimatedNow != null ? ' (est.)' : '') : 'unknown',
       snap.estimatedNow != null ? 'after last refill: ' + snap.stockAfterLastRefill.toFixed(1) + ' · avg ' + snap.avgBagsPerDay.toFixed(1) + ' bags/day' : 'after last refill');
