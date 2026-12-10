@@ -128,7 +128,7 @@ function readSettings() {
 
 function saveSettings(s) {
   const sh = getSheet(SETTINGS_SHEET, ['key', 'value']);
-  const keys = ['brand', 'bagWeightKg', 'bunkerCapacityBags', 'minBagsWarning', 'pricePerBag', 'baseCoils', 'initialStockBags'];
+  const keys = ['brand', 'bagWeightKg', 'bunkerCapacityBags', 'minBagsWarning', 'pricePerBag', 'baseCoils', 'initialStockBags', 'avgBagsPerDay'];
   const existing = {};
   const rows = sh.getDataRange().getValues();
   for (let i = 1; i < rows.length; i++) if (rows[i][0]) existing[String(rows[i][0])] = i + 1;

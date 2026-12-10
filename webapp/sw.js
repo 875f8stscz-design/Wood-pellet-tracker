@@ -1,4 +1,4 @@
-const CACHE = 'pellettracker-v1';
+const CACHE = 'pellettracker-v2';
 const ASSETS = ['./', './index.html', './app.js', './style.css', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {
