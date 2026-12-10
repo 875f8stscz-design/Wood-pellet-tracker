@@ -3,7 +3,7 @@
 
 const DEFAULT_SETTINGS = {
   brand: '', bagWeightKg: 16, bunkerCapacityBags: 13, minBagsWarning: 1,
-  pricePerBag: 0, baseCoils: 16, initialStockBags: null
+  pricePerBag: 0, baseCoils: 16, initialStockBags: null, avgBagsPerDay: null
 };
 
 const state = {
@@ -50,7 +50,7 @@ async function load() {
     state.entries = res.entries || [];
     state.settings = { ...DEFAULT_SETTINGS, ...(res.settings || {}) };
     // numeric coercion (sheet stores numbers, but be safe)
-    ['bagWeightKg', 'bunkerCapacityBags', 'minBagsWarning', 'pricePerBag', 'baseCoils', 'initialStockBags']
+    ['bagWeightKg', 'bunkerCapacityBags', 'minBagsWarning', 'pricePerBag', 'baseCoils', 'initialStockBags', 'avgBagsPerDay']
       .forEach(k => { if (state.settings[k] !== null && state.settings[k] !== '' && state.settings[k] !== undefined) state.settings[k] = Number(state.settings[k]); });
     setSync('synced ' + new Date().toLocaleTimeString(), 'ok');
   } catch (err) {
@@ -86,8 +86,21 @@ function analyze(entries, settings) {
     lastRefillDate = e.date;
   }
   const coilsDelta = sorted.filter(e => e.kind === 'spiral').reduce((s, e) => s + (Number(e.coilsDelta) || 0), 0);
+  // Average burn rate: from refill intervals when possible, else the manual override.
+  const spanDays = intervals.reduce((s, i) => s + Math.max(1, Math.round((new Date(i.end) - new Date(i.start)) / 86400000)), 0);
+  const burnedTotal = intervals.reduce((s, i) => s + i.bagsBurned, 0);
+  const avgFromHistory = spanDays > 0 ? burnedTotal / spanDays : null;
+  const override = Number(settings.avgBagsPerDay) || 0;
+  const avgBagsPerDay = override > 0 ? override : (avgFromHistory || 0);
+  // Estimated current bunker level: stock after last refill minus burn since then.
+  let estimatedNow = null, daysSinceRefill = null;
+  if (lastStockAfter != null && lastRefillDate) {
+    daysSinceRefill = Math.max(0, (Date.now() - new Date(lastRefillDate).getTime()) / 86400000);
+    estimatedNow = Math.max(0, Math.min(cap, lastStockAfter - avgBagsPerDay * daysSinceRefill));
+  }
   return {
     stockAfterLastRefill: lastStockAfter,
+    estimatedNow, daysSinceRefill, avgBagsPerDay, spanDays, burnedTotal,
     lastRefillDate, lastObservedBefore, intervals,
     currentCoils: (Number(settings.baseCoils) || 16) + coilsDelta
   };
@@ -137,11 +150,16 @@ function renderLog() {
   const cap = Number(state.settings.bunkerCapacityBags) || 13;
   const kg = Number(state.settings.bagWeightKg) || 16;
   let html = '<div class="muted" style="font-weight:700;color:var(--text)">Bunker</div>';
+  const level = snap.estimatedNow != null ? snap.estimatedNow : snap.stockAfterLastRefill;
   if (snap.lastRefillDate) html += '<div class="muted">last refill ' + fmtDate(snap.lastRefillDate) + '</div>';
-  if (snap.stockAfterLastRefill != null) {
-    const pct = Math.max(0, Math.min(100, (snap.stockAfterLastRefill / cap) * 100));
+  if (level != null) {
+    const pct = Math.max(0, Math.min(100, (level / cap) * 100));
     html += '<div class="bunkerbar"><div style="width:' + pct + '%"></div></div>';
-    html += '<div class="muted">≈ ' + snap.stockAfterLastRefill.toFixed(1) + ' bags (' + (snap.stockAfterLastRefill * kg).toFixed(0) + ' kg) after last refill · capacity ' + cap + ' bags</div>';
+    html += '<div>≈ <b>' + level.toFixed(1) + ' bags</b> (' + (level * kg).toFixed(0) + ' kg) <b>estimated now</b>' +
+      (snap.estimatedNow != null && snap.stockAfterLastRefill != null ? ' · ' + snap.stockAfterLastRefill.toFixed(1) + ' bags after last refill' : '') +
+      ' · capacity ' + cap + ' bags</div>';
+    if (snap.avgBagsPerDay > 0) html += '<div class="muted">estimate: avg ' + snap.avgBagsPerDay.toFixed(1) + ' bags/day' + (snap.daysSinceRefill != null ? ' × ' + snap.daysSinceRefill.toFixed(1) + ' days since refill' : '') + ' (from refill history or Settings override)</div>';
+    if (level <= (Number(state.settings.minBagsWarning) || 1)) html += '<div class="warn">⚠️ Estimated level at/below ' + (Number(state.settings.minBagsWarning) || 1) + ' bags — refill in time; the flame must not reach the bunker.</div>';
   } else {
     html += '<div class="muted">Bunker level unknown — log a refill filled to max to calibrate.</div>';
   }
@@ -186,11 +204,13 @@ function renderStats() {
   const refills = state.entries.filter(e => e.kind === 'refill' && (!cutoff || new Date(e.date) >= cutoff)).length;
   const spanDays = Math.max(1, intervals.reduce((s, i) => s + Math.max(1, Math.round((new Date(i.end) - new Date(i.start)) / 86400000)), 0));
 
+  const level = snap.estimatedNow != null ? snap.estimatedNow : snap.stockAfterLastRefill;
   $('#statCards').innerHTML =
     statCard('Pellets burned', totalKg.toFixed(0) + ' kg', totalBags.toFixed(1) + ' bags') +
     statCard('Cost', price > 0 ? eur(totalBags * price) : '—', refills + ' refills') +
     statCard('Average', (totalKg / spanDays).toFixed(1) + ' kg/day', 'over ' + spanDays + ' days') +
-    statCard('Bunker now', snap.stockAfterLastRefill != null ? snap.stockAfterLastRefill.toFixed(1) + ' bags' : 'unknown', 'after last refill');
+    statCard('Bunker now', level != null ? level.toFixed(1) + ' bags' + (snap.estimatedNow != null ? ' (est.)' : '') : 'unknown',
+      snap.estimatedNow != null ? 'after last refill: ' + snap.stockAfterLastRefill.toFixed(1) + ' · avg ' + snap.avgBagsPerDay.toFixed(1) + ' bags/day' : 'after last refill');
 
   // chart buckets
   const buckets = {};
@@ -256,6 +276,7 @@ function renderSettings() {
   $('#baseCoils').value = state.settings.baseCoils;
   $('#pricePerBag').value = state.settings.pricePerBag;
   $('#initialStockBags').value = state.settings.initialStockBags ?? '';
+  $('#avgBagsPerDay').value = state.settings.avgBagsPerDay ?? '';
 }
 
 /* ---------- Entry form ---------- */
@@ -345,7 +366,8 @@ async function submitSettings(ev) {
     minBagsWarning: Number($('#minBagsWarning').value) || 0,
     baseCoils: Number($('#baseCoils').value) || 16,
     pricePerBag: Number($('#pricePerBag').value) || 0,
-    initialStockBags: $('#initialStockBags').value === '' ? null : Number($('#initialStockBags').value)
+    initialStockBags: $('#initialStockBags').value === '' ? null : Number($('#initialStockBags').value),
+    avgBagsPerDay: $('#avgBagsPerDay').value === '' ? null : Number($('#avgBagsPerDay').value)
   };
   try {
     if (state.backendUrl) {
