@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#14532d">
+<title>ProteinTracker</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>💪 ProteinTracker</h1>
+  <span id="syncStatus" class="sync">niet gesynchroniseerd</span>
+</header>
+
+<main>
+  <section id="tab-today" class="tab active">
+    <div id="dayCard" class="card"></div>
+    <h2 class="sectiontitle">Maaltijden van <span id="todayLabel"></span></h2>
+    <div id="itemList"></div>
+    <button id="addBtn" class="fab" aria-label="Maaltijd toevoegen">+</button>
+  </section>
+
+  <section id="tab-days" class="tab">
+    <canvas id="weekChart" height="160"></canvas>
+    <p class="hint" id="weekHint"></p>
+    <div id="dayList"></div>
+  </section>
+
+  <section id="tab-settings" class="tab">
+    <form id="settingsForm" class="card">
+      <h2 class="sectiontitle">Backend (Google Sheet)</h2>
+      <label>Backend URL
+        <input type="url" id="backendUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </label>
+      <button type="button" id="testSyncBtn">Verbinding testen &amp; laden</button>
+      <p class="hint">Plak hier de Web-app-URL van je Google Apps Script. Houd deze URL privé.</p>
+
+      <h2 class="sectiontitle">Doel</h2>
+      <label>Eiwitdoel per dag (gram) <input type="number" id="goalG" min="1" max="500" step="1" value="100"></label>
+
+      <h2 class="sectiontitle">Spraak</h2>
+      <p class="hint" id="speechHint">Op iPhone: gebruik het 🎤-knopje op het toetsenbord in het tekstveld. Op Android/Chrome-laptop werkt de ingebouwde spraakknop in de app.</p>
+
+      <button type="submit" class="primary">Instellingen opslaan</button>
+    </form>
+  </section>
+</main>
+
+<nav id="tabbar">
+  <button data-tab="today" class="active">📅 Vandaag</button>
+  <button data-tab="days">📊 Dagen</button>
+  <button data-tab="settings">⚙️ Instellingen</button>
+</nav>
+
+<div id="modal" class="modal hidden">
+  <form id="itemForm" class="card modalcard">
+    <h2 id="modalTitle">Nieuwe maaltijd</h2>
+    <label>Product (zoek of kies)
+      <input type="text" id="fProduct" list="foodList" placeholder="bijv. kip, ei, yoghurt…" autocomplete="off">
+      <datalist id="foodList"></datalist>
+    </label>
+    <div class="row2">
+      <label>Hoeveelheid <input type="number" id="fAmount" min="0" step="any" value="100"></label>
+      <label>Eenheid
+        <select id="fUnit">
+          <option value="g">gram</option>
+          <option value="portie">portie/stuk</option>
+        </select>
+      </label>
+    </div>
+    <label>Eiwit (gram) — wordt automatisch berekend, mag je aanpassen
+      <input type="number" id="fProtein" min="0" step="0.1" value="0">
+    </label>
+    <label>Tekst / spraaknotitie
+      <div class="textrow">
+        <textarea id="fText" rows="2" placeholder="bijv. “150 gram kip bij de lunch”"></textarea>
+        <button type="button" id="micBtn" class="mic" title="Spreek in">🎤</button>
+      </div>
+    </label>
+    <p class="hint" id="parseHint"></p>
+    <div class="modalbuttons">
+      <button type="button" id="deleteBtn" class="danger hidden">Verwijderen</button>
+      <span class="spacer"></span>
+      <button type="button" id="cancelBtn">Annuleren</button>
+      <button type="submit" class="primary">Opslaan</button>
+    </div>
+  </form>
+</div>
+
+<script src="foods.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
